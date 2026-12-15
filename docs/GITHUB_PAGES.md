@@ -1,6 +1,6 @@
 # FacilityManager v0.18.0 · Build 23
 
-[앱 실행](https://bak2ya.github.io/FacilityManager/) · [사용 안내](README.md)
+[앱 실행](https://bak2ya.github.io/FacilityManager/) · [사용 안내](../README.md)
 
 이 저장소는 GitHub Pages에서 실행되는 정적 웹앱입니다. 기관 설정을 갱신할 때는 기존 site-config.json과 latest-db.json을 유지하세요. latest-db.json은 등록한 관리 문서의 기준 정보입니다.
 

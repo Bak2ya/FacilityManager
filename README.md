@@ -1,6 +1,6 @@
 # FacilityManager v0.18.0 · Build 23
 
-[**FacilityManager 실행**](https://bak2ya.github.io/FacilityManager/) · [PieniPlan 열기](https://bak2ya.github.io/PieniPlan/)
+[**FacilityManager 실행**](https://bak2ya.github.io/FacilityManager/) · [PieniPlan 열기](https://bak2ya.github.io/PieniPlan/) · [배포 안내](docs/GITHUB_PAGES.md) · [변경 이력](CHANGELOG.md)
 
 실사용 검토용 버전입니다. 도면과 FACI는 사용자가 선택한 기기에서 관리합니다. 기존 FACI는 별도로 백업한 뒤 사용하세요.
 

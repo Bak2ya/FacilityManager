@@ -63,6 +63,7 @@ function inspect(drawingId) {
     <p>공간 유지 ${changes.length-changed.length} · 변경 및 확인 ${changed.length}</p>
     ${changed.length?`<table class="ppkg-review-table"><thead><tr><th>상태</th><th>비교 기준 → 수신본</th><th>연결된 관리 자료</th></tr></thead><tbody>${spaceRows}</tbody></table>`:''}
     ${lineageHtml?`<details open><summary>공간 분할·통합 관계</summary><ul class="ppkg-info-list">${lineageHtml}</ul></details>`:''}
+    ${window.Facilities?.review(doc?.public.operations,model,d,current).map(a=>'<p>'+esc('자산 · '+a.name+' · '+a.reason)+'</p>').join('')||''}
     ${blocked?`<p class="smallText muted">${esc(blocked)}</p>`:''}
     ${confirmed?'<label class="ppkg-review-confirm"><input type="checkbox" id="ppkgReviewChecked">공간·설비 영향과 비교 기준을 확인했습니다. 승인하면 오늘부터 이 층의 운영 도면이 바뀝니다. 기존 배치와 업무 기록은 이전 위치에 보존됩니다.</label>':''}
     <div id="ppkgReviewError" role="alert" class="smallText"></div>`,foot);

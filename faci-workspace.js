@@ -59,7 +59,7 @@ async function setMode(mode){
    if(c==='faciModeFile'){if(!(await A.exportFaci()))return false;}else if(c==='faciModeLocal'){if(state.dirty&&!(await A.save({silent:true})))return false;}else return false;
   }
   // Keep camera, building/drawing and selection; only drop authenticated session and edit tools.
-  state.role='viewer';state.identity=null;state.keys={};state.sec={roomSecurity:{}};state.adm={accounts:[],changeLog:[]};state.panelMode='browse';state.editMode=false;state.selectedElement=null;
+  window.FacilityAdmin?.reset();state.role='viewer';state.identity=null;state.keys={};state.sec={roomSecurity:{}};state.adm={accounts:[],changeLog:[]};state.panelMode='browse';state.editMode=false;state.selectedElement=null;
   updateAuthUi();if(sidePanelTab==='manage')applySidePanelTab('query');renderAll();sync();return true;
  }finally{modeBusy=false;}
 }

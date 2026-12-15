@@ -108,7 +108,7 @@ async function validate(doc){
  if(!Array.isArray(doc.drawings?.sources)||doc.crypto?.kdf!=='PBKDF2-HMAC-SHA256'||!Number.isInteger(doc.crypto.iterations)||doc.crypto.iterations<600000||doc.crypto.iterations>5000000||!Array.isArray(doc.crypto.credentials)||!doc.crypto.credentials.length||!doc.crypto.ownerId)throw new Error('FACI 도면·인증 구조가 올바르지 않습니다.');
  const D=root.FacilityFaciDrawings;
  if(!D&&doc.drawings.sources.some(s=>s.document.schemaVersion===2))throw new Error('PPKG2 검증 모듈이 필요합니다.');
- const model=P.makeModel(doc.drawings.sources,D?.operations(doc));validatePublic(doc.public,model);
+ const model=P.makeModel(doc.drawings.sources,D?.operations(doc));validatePublic(doc.public,model);root.Facilities?.validate(doc.public.operations,model);
  if(D){D.validateArchive(doc.drawings.sources);D.validateDecisions(doc,model);}
  if(bytes(doc.crypto.authSalt).length!==16)throw new Error('FACI salt 형식이 올바르지 않습니다.');
  const ids=new Set(),lookups=new Set();
@@ -143,5 +143,30 @@ function exportSources(doc){
   return{name:source.name||'PieniPlan.ppkg',document:clone(source.document)};
  });
 }
-root.FacilityFaciCore={FORMAT,SCHEMA,ITERATIONS,clone,canonical,hash,create,withSources,seal,validate,validatePublic,authenticate,credential,passwordUsed,decryptSection,recover,recoveryWrap,exportSources};
+// Independent second envelope. Neither the administrator credential nor its
+// owner recovery package contains the vault key.
+async function vaultKey(pin,salt){
+ if(typeof pin!=='string'||pin.length<8)throw Error('금고 암호를 8자 이상 입력하세요.');
+ const base=await crypto.subtle.importKey('raw',enc.encode(pin),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:ITERATIONS,salt:bytes(salt)},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+const vaultAad=(doc,kind)=>'FACI-VAULT-1:'+doc.id+':'+kind;
+async function vaultCreate(doc,pin,rooms){
+ if(await passwordUsed(doc,pin))throw Error('계정과 다른 금고 암호를 사용하세요.');
+ const salt=b64(random(16)),key=await aes(random(32)),token=b64(random(32)),secret=b64(await raw(key));
+ const vault={version:1,salt,access:await encrypt(await vaultKey(pin,salt),secret,vaultAad(doc,'access')),
+  recovery:await encrypt(await aes(bytes(token)),secret,vaultAad(doc,'recovery')),
+  data:await encrypt(key,rooms,vaultAad(doc,'data'))};
+ return {vault,token,key};
+}
+async function vaultOpen(doc,vault,pin,recovery=false){
+ try{
+  const mode=recovery?'recovery':'access',wrap=recovery?await aes(bytes(pin.trim())):await vaultKey(pin,vault.salt);
+  const key=await aes(bytes(await decrypt(wrap,vault[mode],vaultAad(doc,mode))));
+  return {key,rooms:await decrypt(key,vault.data,vaultAad(doc,'data'))};
+ }catch{throw Error('금고 인증 또는 문서 확인에 실패했습니다.')}
+}
+const vaultWrite=(doc,key,rooms)=>encrypt(key,rooms,vaultAad(doc,'data'));
+
+root.FacilityFaciCore={vaultCreate,vaultOpen,vaultWrite,FORMAT,SCHEMA,ITERATIONS,clone,canonical,hash,create,withSources,seal,validate,validatePublic,authenticate,credential,passwordUsed,decryptSection,recover,recoveryWrap,exportSources};
 })(typeof window!=='undefined'?window:globalThis);

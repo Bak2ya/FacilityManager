@@ -39,7 +39,7 @@ function opening(o,own){
     const p=Array.from({length:count+1},(_,i)=>({x:-h+w*i/count,y:i%2?side*w/count*.6:0}));
     body=`<polyline class="ppkg-door" points="${pts(p)}"/>`;
   } else if(/Double$/i.test(kind)) {
-    const split=Math.max(.1,Math.min(.9,o.doubleLeafSplit??.5));body=leaf(-h,w*split,1,/doubleActing/i.test(kind))+leaf(h,w*(1-split),-1,/doubleActing/i.test(kind));
+    const split=Math.max(.1,Math.min(.9,o.firstLeafRatio??o.doubleLeafSplit??.5));body=leaf(-h,w*split,1,/doubleActing/i.test(kind))+leaf(h,w*(1-split),-1,/doubleActing/i.test(kind));
   } else body=o.hinge==='end'?leaf(h,w,-1,/doubleActing/i.test(kind)):leaf(-h,w,1,/doubleActing/i.test(kind));
   return `<g class="ppkg-opening" data-opening="${esc(o.type)}" data-door-type="${esc(o.doorType||kind)}" data-door-mechanism="${esc(kind)}" data-fire-protection="${esc(info.protection)}" data-fire-rating="${esc(info.rating)}" transform="translate(${n(p.x)} ${n(p.y)}) rotate(${n(p.angle*180/Math.PI)})">${body}</g>`;
 }
@@ -64,7 +64,7 @@ function object(o,own){
       for (const side of [-1,1]) vectors.push(line(tip,{x:tip.x-v.x*head*direction+u.x*head*.6*side,y:tip.y-v.y*head*direction+u.y*head*.6*side}));
       if(frame.label) {
         const slot=Math.min(count-1,Math.floor(count*(forward?.82:.18))), anchor=point(width*.78,(slot+.5)*step);
-        label=`<text class="ppkg-annotation" data-stair-label="${frame.label}" transform="translate(${n(anchor.x)} ${n(anchor.y)}) rotate(${n(rotation)}) scale(1 -1)" font-size="${n(Math.min(180,width*.12,length*.04,step*.65))}">${frame.label}</text>`;
+        label=`<text class="ppkg-annotation" data-stair-label="${frame.label}" transform="translate(${n(anchor.x)} ${n(anchor.y)}) rotate(${n(rotation)}) scale(1 -1)" font-size="${n(o.label106?.height??Math.min(180,width*.12,length*.04,step*.65))}">${frame.label}</text>`;
       }
     }
     return `<g data-object-type="stair" data-arrow-direction="${frame?.direction??''}"><polygon class="ppkg-component" points="${pts(p)}"/>${vectors.join('')}${label}</g>`;

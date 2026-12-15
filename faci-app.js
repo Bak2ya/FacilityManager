@@ -50,7 +50,7 @@ const storage={async write(doc,previous,options={}){
 }};
 async function activateDocument(doc,name,{keys=null,secure=null,admin=null,dirty=false,tracking=null,fromFile=false}={}){
  await F.validate(doc);
- generation++;state.container=F.clone(doc);state.pub=publicView(F.clone(doc.public));state.currentDbName=name||'FacilityManager.faci';
+ window.FacilityAdmin?.reset();generation++;state.container=F.clone(doc);state.pub=publicView(F.clone(doc.public));state.currentDbName=name||'FacilityManager.faci';
  state.keys=keys||{};state.sec=secure||{roomSecurity:{}};state.adm=admin||{accounts:[],changeLog:[]};
  const owner=admin?.accounts.find(a=>a.id===doc.crypto.ownerId);
  state.role=keys?'admin':'viewer';state.identity=owner?{id:owner.id,displayName:owner.displayName,canManageAdmins:true}:null;
@@ -87,7 +87,8 @@ async function save(options={}){
  try{
   requireAdmin();saving=true;const token=generation,serial=editSerial;
   const pub=F.clone(state.pub);pub.settings.view={buildingId:state.buildingId,drawingId:state.floorId,roomId:[...state.selectedRoomIds][0]||null};
-  const next=await F.seal(state.container,pub,F.clone(state.sec),F.clone(state.adm),state.keys);await F.validate(next);
+  const admin=F.clone(state.adm),keys=state.keys,document=F.clone(state.container),secure=await FacilityAdmin.forSave(document,F.clone(state.sec),pub);
+  const next=await F.seal(document,pub,secure,admin,keys);await F.validate(next);
   if(token!==generation)throw new Error('저장 중 관리 문서가 바뀌었습니다.');
   await storage.write(next,lastGood);
   const stillDirty=serial!==editSerial,working=stillDirty?{crypto:state.container.crypto,drawings:state.container.drawings,history:state.container.history}:null;
@@ -143,11 +144,11 @@ function exportPpkgUi(){
  try{
   const sources=F.exportSources(state.container), selected=V.model?.drawings.get(state.floorId);
   const save=(document,name)=>downloadBlob(new Blob([JSON.stringify(document,null,2)],{type:'application/json'}),name);
-  const subset=sources.find(s=>s.document.schemaVersion===1&&s.document.drawingModel&&s.document.packageId===selected?.packageId&&s.document.scope.includedDrawingIds.includes(selected.sourceId));
-  const explanation=sources.some(s=>s.document.schemaVersion===2)?'<p class="smallText muted">PPKG2는 도면 버전·계보를 함께 담은 전체 이력으로 내보냅니다.</p>':'';
+  const subset=selected?.version?sources.find(s=>s.document.packageRevision===selected.packageRevision):sources.find(s=>s.document.schemaVersion===1&&s.document.drawingModel&&s.document.packageId===selected?.packageId&&s.document.scope.includedDrawingIds.includes(selected.sourceId));
+  const explanation=sources.some(s=>s.document.schemaVersion===2)?'<p class="smallText muted">선택한 PPKG2 도면에는 이전 버전과 정렬 참조가 함께 포함됩니다.</p>':'';
   openModal('도면만 PPKG로 내보내기','<p class="smallText muted">도면 원본과 교환 이력을 내보냅니다. FacilityManager 승인, 시설관리 및 인증 자료는 제외됩니다.</p>'+explanation+
-   sources.map((s,i)=>`<button class="btn fullBtn" data-ppkg-export="${i}">${esc(s.name)}${s.document.schemaVersion===2?' · 전체 이력 · '+esc(s.document.packageRevision.slice(0,12)):''}</button>`).join('')+
-   (subset?'<button class="btn fullBtn" id="ppkgExportDrawing">선택 도면만 내보내기 (PPKG1)</button><p id="ppkgExportResult" role="status" class="smallText"></p>':''),'<button class="btn" id="faciPpkgClose">닫기</button>');
+   sources.map((s,i)=>`<button class="btn fullBtn" data-ppkg-export="${i}">${esc(s.name)}${s.document.schemaVersion===2?' · '+(s.document.scope.completePackage?'전체':'부분')+' · '+esc(s.document.packageRevision.slice(0,12)):''}</button>`).join('')+
+   (subset?'<button class="btn fullBtn" id="ppkgExportDrawing">선택 도면만 내보내기 (PPKG'+subset.document.schemaVersion+')</button><p id="ppkgExportResult" role="status" class="smallText"></p>':''),'<button class="btn" id="faciPpkgClose">닫기</button>');
   $('#faciPpkgClose').onclick=closeModal;
   for(const button of $$('[data-ppkg-export]'))button.onclick=()=>{
    const s=sources[Number(button.dataset.ppkgExport)];
@@ -159,7 +160,7 @@ function exportPpkgUi(){
    button.disabled=true;
    status.textContent='기준 도면과 fingerprint를 확인하는 중입니다.';
    try{
-    const document=await window.FacilityPpkgVersions.subsetV1(subset.document,selected.sourceId);
+    const document=selected.version?await window.FacilityPpkgVersions.subsetV2(subset.document,[selected.sourceId]):await window.FacilityPpkgVersions.subsetV1(subset.document,selected.sourceId);
     if(button.isConnected){save(document,'FacilityManager_Drawing.ppkg');status.textContent='선택 도면 파일 저장을 요청했습니다.';}
    }catch(error){status.textContent=error.message;}
    finally{button.disabled=false;}
@@ -187,6 +188,7 @@ function readOnlyDetail(room,content){
 }
 detailTabHtml=function(r){
  if(!active())return old.detailTabHtml(r);
+ if(state.detailTab==='assets'&&window.Facilities)return (state.pub.operations?.assets||[]).filter(a=>a.position.spaceUuid===r.spaceUuid).map(a=>'<p>'+esc(a.name+' · '+a.status)+'</p>').join('')||'<p>연결된 자산이 없습니다.</p>';
  if(state.detailTab==='equipment'&&currentFloor()?.operational) {
   const retained=Object.entries(state.pub.equipmentByDrawing).flatMap(([id,items])=>id===state.floorId?[]:
     items.filter(item=>item.roomId===r.id).map(item=>({item,drawing:V.model.drawings.get(id)})));
@@ -274,7 +276,7 @@ function showEquipment(item,drawingId){
   '<button class="btn faciEquipmentClose">닫기</button>');
  $('.faciEquipmentClose').onclick=closeModal;
 }
-window.FacilityFaci={get active(){return active();},get documentId(){return active()?state.container.id:null;},storage,syncUi,renderDetails,showQuick,loadText,save,activateDocument,exportFaci,createUi,placementView,workingDocument,decideDrawing,showEquipment,
+window.FacilityFaci={get busy(){return loading||saving},recoveryDialog,get active(){return active();},get documentId(){return active()?state.container.id:null;},storage,syncUi,renderDetails,showQuick,loadText,save,activateDocument,exportFaci,createUi,placementView,workingDocument,decideDrawing,showEquipment,
  linksFor(view){return new Map(view.rooms.map(r=>[r.id,recordFor(r._ppkg)?{status:'linked',room:r}:{status:'unlinked'}]));},
  extraMarkup(view){return view.equipment.filter(e=>state.layers[e.type]).map(renderEquipSvg).join('');},
  acceptSources

@@ -93,7 +93,7 @@ function preferredDrawing(building){
   return building?.drawings.find(d=>d.operational)||building?.drawings.find(d=>d.sourceStatus==='current')||building?.drawings[0];
 }
 function drawingLabel(d) {
-  const name=d.source.name||'이름 없는 도면';
+  const name=[state.pub?.operations?.layouts?.[d.levelKey||d.id]?.label,d.source.name||'이름 없는 도면'].filter(Boolean).join(' · ');
   if(!d.version)return d.operational?name:name+' · 이전 운영';
   const labels={current:'PieniPlan 현재',past:'PieniPlan 과거',planned:'PieniPlan 예정',draft:'PieniPlan 초안'};
   const app=window.FacilityFaci?.active;
@@ -217,7 +217,7 @@ openPrint=function(){
   const f=currentFloor(),d=session.model.drawings.get(state.floorId);
   if(!f||!d){toast('출력할 도면을 선택해 주세요.');return;}
   const printView={...f,layers:C.layersFor(session.model,d,{print:true})};
-  $('#printRoot').innerHTML=`<div class="printPage"><div class="printHeader"><div class="printTitle">${esc(currentBuilding().name)} · ${esc(drawingLabel(d))}</div><div class="printMeta">PPKG 도면 · v${VERSION} Build ${BUILD}</div></div><div class="printMap"><svg viewBox="0 0 1000 700">${R.markup(printView,{labels:roomLabelPrefs,links:linksFor(f)})}${window.FacilityFaci?.active?window.FacilityFaci.extraMarkup(f):''}</svg></div><div class="printFooter">시설관리 조회용 · 원본 좌표 mm / 면적 ㎡</div></div>`;
+  $('#printRoot').innerHTML=`<div class="printPage"><div class="printHeader"><div class="printTitle">${esc(currentBuilding().name)} · ${esc(drawingLabel(d))}</div><div class="printMeta">PPKG 도면 · v${VERSION} Build ${BUILD}</div></div><div class="printMap"><svg viewBox="0 0 1000 700">${R.markup(printView,{labels:roomLabelPrefs,links:linksFor(f)})}${window.FacilityFaci?.active?window.FacilityFaci.extraMarkup(f)+window.FacilityOps.printable(f):''}</svg></div><div class="printFooter">시설관리 조회용 · 원본 좌표 mm / 면적 ㎡</div></div>`;
   $('#dynamicPrintStyle').textContent='@page{size:A4 landscape;margin:0}';
   openModal('도면 출력','<p>현재 도면을 A4 가로로 인쇄하거나 PDF로 저장합니다.</p>','<button class="btn" id="ppkgPrintCancel">취소</button><button class="btn primary" id="ppkgPrintConfirm">인쇄 / PDF 저장</button>');
   $('#ppkgPrintCancel').onclick=closeModal;$('#ppkgPrintConfirm').onclick=()=>{closeModal();window.print();};

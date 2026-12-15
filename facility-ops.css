@@ -1,0 +1,29 @@
+#opModes,.opRow,.opItem,#sceneBar,.opCheck{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#opModes[hidden],#opLinks[hidden],#sceneBar[hidden],#opSettings[hidden]{display:none!important}
+#opModes{margin:4px 0 10px;gap:3px}#opModes .btn{flex:1;padding:5px;min-height:32px;font-size:12px}
+#opModes [aria-pressed=true]{color:var(--text);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 17%,var(--panel))}
+#opLinks{margin-bottom:12px}.opRow>.btn{flex:auto;padding:6px 9px;font-size:12px}
+.opHint{font-size:11px;color:var(--muted);line-height:1.55;margin-top:4px;overflow-wrap:anywhere}
+#sceneBar{position:absolute;z-index:14;bottom:18px;left:50%;transform:translateX(-50%);justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:9px 12px;max-width:calc(100% - 24px);width:max-content;font-size:12px;box-shadow:0 4px 20px #0001}
+#sceneBar .opHint{width:100%;text-align:center}#sceneBar label{display:flex;align-items:center;gap:6px}
+#sceneBar select{max-width:140px;width:auto;min-height:31px;font-size:12px}#sceneBar input[type=range]{width:90px}
+.opDialog{width:min(640px,96vw)!important}.opDialog .modalFoot{flex-wrap:wrap;gap:6px}.opDialog .modalBody{overflow-wrap:anywhere}
+.opDialog .modalBody>.btn{margin:4px}.opDialog details{margin:10px 0;font-size:13px}.opDialog summary{cursor:pointer}
+.opGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin:10px 0}.opGrid .field{margin:0!important}
+.opField{display:grid;gap:5px;font-size:12px;color:var(--muted)}.opField select,.opGrid input{width:100%;min-width:0}
+.opCheck{font-size:13px;min-height:36px;cursor:pointer}.opCheck input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent)}
+.opItem{justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)}button.opItem{width:100%;text-align:left;margin:4px 0;height:auto;white-space:normal}.opItem small{color:var(--muted)}
+#opError{color:var(--danger);font-size:13px;margin-top:8px}
+.opMarker,[data-scene-room]{cursor:pointer}.opMarker:focus-visible circle,[data-scene-room]:focus-visible{stroke:var(--accent);stroke-width:4px}
+.opPrint{color:#172332;background:white;padding:14px;text-align:center;--drawing-wall:#182125;--drawing-ink:#24343b;--drawing-door-arc:#666;--drawing-object:#344;--drawing-bg:white;--drawing-room:white;--drawing-window:#273f60}
+.opPrint svg{width:100%;max-height:53vh}.opPrint p{white-space:pre-wrap;overflow-wrap:anywhere}.opPrint .roomShape{fill:white!important}.opPrint .ppkg-label{fill:#222;stroke:white}
+@media print{.opPrint{break-inside:avoid;print-color-adjust:exact}.opPrint svg{height:62vh;max-height:62vh}.opPrint h2,.opPrint p{margin:4px}}
+@media(max-width:700px){#sceneBar{bottom:84px}.opGrid{gap:8px}.opDialog .modalFoot>.btn{flex:1;min-width:76px;padding:6px;font-size:12px}}
+body:has(#sceneBar:not([hidden])) #toastHost{bottom:124px}
+@media print{
+ html:root,html:root body{overflow:visible!important;height:auto!important;width:auto!important;background:white!important}
+ html:root body>#app,html:root body>#modalHost,html:root body>#toastHost,html:root body>#studioBar{display:none!important}
+ html:root body>#printRoot{display:block!important;position:static!important;overflow:visible!important}
+ #printRoot .opPrint{padding:7mm;margin:0;line-height:1.25}
+ #printRoot .opPrint svg{display:block;height:67vh;width:100%;max-height:67vh}
+}

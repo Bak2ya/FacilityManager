@@ -34,7 +34,7 @@ function validate(pkg) {
   if (pkg.requiredCapabilities != null && !Array.isArray(pkg.requiredCapabilities)) fail('requiredCapabilities 배열이 올바르지 않습니다.');
   const caps=new Set(pkg.requiredCapabilities||[]);
   for (const c of caps) {
-    const added=V?.CAPABILITIES.includes(c) && (version===2||![V.VERSION_CAP,V.HISTORY_CAP,V.ANNOTATION_CAP].includes(c));
+    const added=V?.CAPABILITIES.includes(c) && (version===2||!['plan.versions.subset.v1','plan.architecture.v1','plan.recognition.review.v1',V.VERSION_CAP,V.HISTORY_CAP,V.ANNOTATION_CAP].includes(c));
     if (!(added||CAPABILITIES.has(c))) fail('미지원 필수 기능: ' + String(c));
   }
   const extended = version===2 || caps.has('plan.drawings.v1');
@@ -165,7 +165,7 @@ function makeModel(packages=[],operations=null) {
         const dk=local.get(d.id),old=model.drawings.get(dk);
         // Compare actual payload as well as claimed revision; hashes are not authentication.
         if (old) {
-          if (canonical(old.source)!==canonical(d)) fail('같은 출처의 변경 도면입니다. 이 빌드는 업데이트 승인을 지원하지 않아 덮어쓰기를 차단했습니다.');
+          if (canonical(old.source)!==canonical(d)) fail('같은 출처의 변경 도면입니다. PPKG1 변경본은 PPKG2 버전으로 교환해 주세요. 덮어쓰기를 차단했습니다.');
           continue;
         }
         const version=rows.get(d.id)||null;
@@ -173,7 +173,7 @@ function makeModel(packages=[],operations=null) {
         const levelKey=level?key(pkg.packageId,level.id):null;
         const hiddenLayers=new Set((version?.layers||[]).filter(layer=>!layer.visible).map(layer=>layer.id));
         const hiddenObjectIds=new Set(Object.entries(version?.assignments||{}).filter(([,layer])=>hiddenLayers.has(layer)).map(([object])=>object));
-        const entry={id:dk,sourceId:d.id,buildingId:bk,source:d,packageId:pkg.packageId,packageRevision:pkg.packageRevision||null,
+        const entry={buildingArchitecture:b.architecture,id:dk,sourceId:d.id,buildingId:bk,source:d,packageId:pkg.packageId,packageRevision:pkg.packageRevision||null,
           origin:pkg.drawingModel?.exchangeScope?.origins?.[d.id]||{packageId:pkg.packageId,drawingId:d.id},
           level,levelKey,version,hiddenObjectIds,operational:version?operations?.[levelKey]?.drawingId===dk:!previous.has(dk),
           sourceStatus:version?root.FacilityPpkgVersions.sourceStatus(version):null, styles:pkg.planObjectStyles||{},
